@@ -1,0 +1,43 @@
+services:
+  auth-service:
+    build: ./auth-service
+    container_name: vimaru-auth
+    ports:
+      - "5000:5000"
+    environment:
+      - JWT_SECRET=${JWT_SECRET:-vimaru-jwt-secret-change-me}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+      - JWT_EXPIRES_IN=2h
+    restart: unless-stopped
+  backend:
+    build: ./backend
+    container_name: vimaru-backend
+    ports:
+      - "4000:4000"
+    environment:
+      - JWT_SECRET=${JWT_SECRET:-vimaru-jwt-secret-change-me}
+      - DATA_DIR=/app/data
+    volumes:
+      - ./backend/data:/app/data
+    restart: unless-stopped
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:4000/api
+        VITE_AUTH_BASE_URL: http://localhost:5000/api
+
+    container_name: vimaru-frontend
+
+    ports:
+
+      - "3000:80"
+
+    depends_on:
+
+      - backend
+
+      - auth-service
+
+    restart: unless-stopped
+
